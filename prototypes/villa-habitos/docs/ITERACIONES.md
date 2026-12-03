@@ -323,4 +323,5 @@ Mapa 96x72. Tiles: 0 pasto 1 vereda/pasaje 2 agua 3 plaza 4 bosque 5 asfalto 6 a
 ## v32 — 2026-12-03 — HUD del celular más ordenado
 - Celular (≤700 px): los 6 materiales van en una grilla de 3×2 bajo "Hoy" (182×65 px). Antes era una columna de 64×204 que tapaba un tercio del lado izquierdo. El iPad sigue con la columna, porque ahí sobra espacio. Solo cambia el CSS; los botones y la lógica son los mismos.
 - Tests: t.py (local noerr; 404 de favicon igual que la línea base), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, gfx pixel/suave iPhone+iPad noerr.
+- Publicado en el artifact (versión 1796317084-cc44, label v32).
 - Siguiente sugerido: título en estilo pixel (hoy es vector plano y no combina con el juego), después capítulos por era y contratos semanales.
