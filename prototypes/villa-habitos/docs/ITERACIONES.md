@@ -339,3 +339,4 @@ Mapa 96x72. Tiles: 0 pasto 1 vereda/pasaje 2 agua 3 plaza 4 bosque 5 asfalto 6 a
 - Arreglo: "Ir a …" no hacía nada si la estación no tenía camino (en la niebla). Ahora abre la estación directo, también desde "Siguiente paso" en Objetivos.
 - Tests nuevos: `tsave.py` (6 fallas en v32 → 0), `tmerge.py` (4 fallas en v32 → 0, 3 de 3 corridas), `tidle.py` (no corre en v32: no hay contador; ahora reposo 30 fps, al tocar 60, la pista se toca).
 - Tests: t.py fresh noerr y local noerr (sin 404), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, tmerge OK, tsave OK, tidle OK, gfx pixel/suave iPhone+iPad noerr. Evidencia: `production/qa/evidence/villa-v33-pista-{iphone,ipad}.png`.
+- Publicado en el artifact (versión 1796327313-729f, label v33). Aceptado por Cris.
