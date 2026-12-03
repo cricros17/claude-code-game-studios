@@ -1,0 +1,71 @@
+VILLA HABITOS — REVISION V2
+Enfoque: progresion, economia y direccion artistica
+
+DIRECCION CREATIVA
+- Referencia principal: calidez y personalidad de Animal Crossing.
+- Mundo y lectura visual: pixel art vivo, naturaleza y evolucion de Stardew Valley.
+- Progresion: exploracion, desbloqueos y expansion inspirados en Terraria.
+- La fantasia central es pasar de un caserio a un pueblo, luego a una villa y finalmente a una ciudad.
+
+CAMBIOS IMPLEMENTADOS EN ESTA VERSION
+
+1. PROGRESION
+- El bloque de progreso de la ciudad ahora explica de donde salen los puntos: nivel de ciudad, edificios, victorias contra el dragon y zonas exploradas.
+- La etapa siguiente tiene una descripcion mas concreta de lo que cambiara en el mundo.
+- Cuando se terminan las tareas del dia y las misiones reclamables, el bloque de siguiente paso propone un hito de nivel de barrio y muestra los XP restantes.
+- Las misiones diarias ahora escalan con el nivel de ciudad: aumentan los habitos requeridos y la proporcion de tareas diarias a medida que el pueblo crece. Las recompensas tambien suben por tramo.
+- Se mantiene el sistema de niveles y etapas existente para no invalidar partidas guardadas.
+
+2. ECONOMIA
+- Se redujo la produccion pasiva de edificios. Antes iba de 4 a 60 monedas por hora; ahora va de 0,7 a 6,2 monedas por hora.
+- Se moderaron las recompensas que se acumulaban encima de las monedas normales por habito:
+  * completar todos los habitos de un barrio: 15 -> 8 monedas;
+  * dia perfecto: 50 -> 25 monedas;
+  * completar las tres misiones: 30 -> 18 monedas;
+  * misiones individuales: recompensas escalonadas entre 10 y 22 monedas segun el nivel de ciudad y el tipo de desafio;
+  * volver despues de una ausencia: 20 -> 10 monedas;
+  * graduar un habito: 66 -> 40 monedas.
+- No se redujo la recompensa principal de XP ni las monedas base de cada habito. El objetivo es corregir el exceso de recompensas apiladas sin castigar el habito diario.
+- Se mantuvieron costes de construccion y materiales para no alterar partidas existentes de forma agresiva.
+
+3. IDENTIDAD Y CALIDEZ
+- Se paso la tinta principal a un tono mas calido y se ajustaron papel, paneles, fondos y acentos a una paleta mas organica.
+- Se ampliaron algunas lineas de dialogo ambiental para que los vecinos suenen menos repetitivos.
+- Se mantuvo Fredoka y el lenguaje ilustrado redondeado porque ya encaja con la direccion cozy buscada.
+
+PENDIENTE PARA LA SIGUIENTE ITERACION (NO SE DEBE CONSIDERAR IMPLEMENTADO)
+
+A. PROGRESION PROFUNDA
+- Convertir las cuatro eras en capitulos con hitos y recompensas unicas, no solo una barra de puntos.
+- Dar a cada distrito una cadena de misiones propia y desbloqueos visuales/funcionales.
+- Hacer que los edificios tengan funciones diferenciadas y que cada mejora se note en el mapa.
+- Incorporar contratos semanales y desafios especiales de dificultad gradual.
+- Evitar que el avance dependa exclusivamente de marcar muchos habitos: incluir exploracion, construccion y objetivos de comunidad.
+
+B. ECONOMIA COMPLETA
+- Medir ingresos reales por dia y tiempo de recuperacion de cada edificio con partidas de prueba.
+- Diferenciar edificios de produccion, servicios, decoracion y desbloqueo.
+- Dar usos recurrentes a monedas y materiales en etapas avanzadas.
+- Revisar las recompensas de cofres, logros, pesca, exploracion y revisiones semanales como un solo sistema.
+- Añadir una proteccion contra acumulacion excesiva y evitar que la economia se vuelva trivial al llegar a ciudad.
+
+C. CONTENIDO Y MISIONES
+- Crear misiones de barrio, semanales y de temporada.
+- Introducir encargos con dificultad facil, media y dificil; las misiones dificiles deben tener mejor recompensa, pero no exigir una rutina irreal.
+- Añadir eventos de plaza, feria, cosecha, lluvia y celebraciones de crecimiento.
+- Dar a los vecinos rasgos, preferencias, dialogos propios y relaciones que evolucionen con el tiempo.
+
+D. DIRECCION ARTISTICA
+- Redibujar progresivamente edificios y espacios publicos con siluetas mas unicas.
+- Hacer que cada era transforme visualmente caminos, faroles, vegetacion, fachadas y transporte.
+- Añadir mas detalles ambientales animados y elementos interactivos con personalidad.
+- Diseñar una identidad visual por distrito y una paleta coherente para primavera, verano, otoño e invierno.
+
+VALIDACION Y LIMITACIONES
+- Se verifico la sintaxis JavaScript con Node: correcta.
+- Se verifico que el catalogo JSON siga siendo un archivo valido y que el HTML siga solicitando catalog.json.
+- No se completo una prueba visual integral en navegador. Por eso esta entrega no afirma que el renderizado en todos los dispositivos este validado.
+- El archivo HTML y catalog.json deben permanecer juntos en la misma carpeta, porque el juego carga el catalogo mediante fetch('catalog.json').
+
+RECOMENDACION
+La siguiente iteracion deberia centrarse en convertir la progresion en una campaña con capitulos, hitos de barrio y contratos semanales. Despues se debe simular la economia durante 30 dias de juego antes de seguir bajando o subiendo recompensas. La estetica debe crecer junto con esas etapas, para que el pueblo no solo cambie de nombre: debe verse y sentirse como un lugar distinto.

@@ -1,0 +1,47 @@
+VILLA HÁBITOS — EXPANSIÓN DE EXPERIENCIA, GRÁFICOS Y PERSONALIZACIÓN
+
+Archivo principal: villa-habitos-edicion-mejorada.html
+
+OBJETIVO
+Hacer que el comienzo de la partida sea una elección personal del jugador y reforzar la identidad de Villa Hábitos como un pueblo vivo que evoluciona con las áreas de la vida que el jugador decide trabajar.
+
+CAMBIOS IMPLEMENTADOS
+
+1. NUEVO INICIO PERSONALIZADO
+- El inicio ya no propone una selección predeterminada de hábitos.
+- El jugador elige primero las áreas de vida que quiere fortalecer: ejercicio, bienestar, educación, proyectos, alimentación, vida social, sueño, finanzas y salud.
+- Al seleccionar áreas, aparecen sus hábitos disponibles.
+- El jugador puede seleccionar hasta 12 hábitos para comenzar; el límite busca evitar una carga inicial excesiva y no restringe la edición posterior.
+- Se incluye una opción para crear un hábito propio durante el inicio y asignarlo a una de las áreas seleccionadas.
+- Las áreas escogidas se guardan en el estado como focusAreas.
+- Se explica que el plan se puede editar, pausar y ampliar más adelante.
+
+2. IDENTIDAD VISUAL DEL INICIO
+- Se reemplazó el icono genérico de la portada por una ilustración vectorial original de un pequeño pueblo, con casa, camino, árboles, colinas, sol y nubes.
+- Se añadieron animaciones suaves de nubes, sol y árboles.
+- Se ajustó el fondo, jerarquía tipográfica, etiqueta de identidad y botón principal.
+- Se añadieron estilos responsive para pantallas pequeñas.
+
+3. CONTENIDO NARRATIVO
+- Se añadieron líneas de historia para los nueve encargados de los barrios, organizadas en tres etapas de desarrollo (niveles iniciales, intermedios y avanzados).
+- Los diálogos reconocen cuando el jugador ha elegido un área como foco personal, conectando sus decisiones iniciales con la vida de los personajes.
+
+4. AMBIENTE DEL MUNDO
+- Se añadió una capa de aves que cruzan el mapa con movimiento suave.
+- Se añadieron motas ambientales de polen/luz en condiciones diurnas y sin lluvia.
+- Los nuevos elementos se dibujan en el mundo y respetan la cámara; no sustituyen las animaciones ya existentes (estaciones, clima, agua, NPC, mariposas, luciérnagas, vehículos, palomas, etc.).
+
+5. COMPATIBILIDAD
+- Se conserva la clave de almacenamiento existente: villa-habitos-v1.
+- Se conserva el catálogo externo catalog.json y la lógica previa del juego.
+- Se normaliza focusAreas al migrar partidas antiguas, por lo que las partidas previas no necesitan reiniciarse.
+- Se mantienen los datos anteriores y las funciones ya existentes de construcción, misiones, mascotas, pesca y progresión.
+
+VALIDACIONES REALIZADAS
+- Los dos bloques JavaScript pasan node --check.
+- Se comprobó la presencia de los nuevos controles, handlers, migración y capa ambiental.
+- Se intentó ejecutar Chromium headless para una prueba visual, pero el proceso quedó bloqueado en el entorno y no generó una captura fiable. Por tanto, no se afirma que se haya completado una prueba visual integral o una prueba de todos los flujos de interacción.
+
+IMPORTANTE PARA EJECUTAR
+- Mantener villa-habitos-edicion-mejorada.html y catalog.json en la misma carpeta, porque el juego carga catalog.json mediante fetch('catalog.json').
+- Probar en un navegador real: inicio nuevo, selección de varias áreas, selección de varios hábitos, creación de hábito propio, guardado/recarga y continuidad de partidas anteriores.
