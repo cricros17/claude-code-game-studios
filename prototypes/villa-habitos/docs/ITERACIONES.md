@@ -309,3 +309,13 @@ Mapa 96x72. Tiles: 0 pasto 1 vereda/pasaje 2 agua 3 plaza 4 bosque 5 asfalto 6 a
 - Sin campos nuevos en la partida (no toca `migrate` ni sync).
 - Test nuevo: `tests/ttext.py` (falló antes del arreglo: "sin capa #gtx"; ahora `TEXT FAILS []`).
 - Tests: t.py (local noerr; equipo nuevo con el mismo 404 de la línea base), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, gfx pixel/suave iPhone+iPad noerr.
+
+## v31 — 2026-12-03 — Suelo y monte sin grilla
+- Pasto sin damero: se quitó el color alterno por baldosa `(x+y)&1` y los cuadros de tinte por baldosa. Ahora hay manchas en celdas de 8 px (`groundPatches` + `vnoise`) que cruzan las baldosas: claro más amarillo, oscuro más azulado, sin difuminado.
+- Caserío: las veredas ya no son franjas verde brillante (antes se pintaban como pasto y la sequedad no las tocaba). Ahora son senderos de tierra con matas que se asoman por los bordes y piedritas (`pathEdge`). La parcela de cada lugar ya no tiene borde blanco punteado.
+- Sequedad: el tinte se dibuja en tiras por fila (sin costuras entre baldosas). Las grietas son de pixel, con 3 variantes y brillo arriba, y hay matas secas color paja.
+- Monte: arbustos con posición, tamaño y tono variados (3 paletas por grupo con `vnoise`), arbustos chicos entre baldosas, pinos con tronco y luz arriba-izquierda. El suelo oscuro solo va bajo baldosas rodeadas de monte, así el borde queda hecho de arbustos y no en escalera. Los datos por baldosa se calculan una vez (`fogD`).
+- Capa de textos: ahora limpia solo el rectángulo usado (antes, toda la capa en cada cuadro).
+- gfx.py cierra la Gaceta antes de la foto del mundo.
+- Rendimiento: en el escenario del bosque con Chrome headless a DPR 3 (software, este equipo) da 43–44,5 fps frente a 45–46 de v29: dentro del ruido. qa.py 60,5 fps.
+- Tests: t.py (local noerr; 404 de favicon en equipo nuevo, igual que la línea base), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, gfx pixel/suave iPhone+iPad noerr.

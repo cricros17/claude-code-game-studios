@@ -20,6 +20,8 @@ async def main():
             await pg.goto('http://localhost:'+PORT+'/index.html'); await pg.wait_for_timeout(2000)
             await pg.screenshot(path=f'{HERE}/p_{GFX}_{dev}_title.png')
             await pg.evaluate("document.querySelector('#tPlay').click()"); await pg.wait_for_timeout(600)
+            # la Gaceta se abre sola el primer día: cerrarla para fotografiar el mundo
+            await pg.evaluate("document.querySelector('#sheet [data-act=close]')&&document.querySelector('#sheet [data-act=close]').click()"); await pg.wait_for_timeout(400)
             await pg.evaluate("(()=>{const v=window.__villa,b=v.bld.alimentacion;v.P.x=b.door.x-60;v.P.y=b.door.y+70;v.P.path=null})()"); await pg.wait_for_timeout(2500)
             await pg.screenshot(path=f'{HERE}/p_{GFX}_{dev}_world.png')
             print(dev,GFX,errs or 'noerr')
