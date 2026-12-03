@@ -24,6 +24,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#52784a;font:16px/1.45 Fredoka,system-ui,sans-serif;color:var(--text)}
 #game{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#gtx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 button{font:inherit;color:inherit;cursor:pointer}
 .chip{background:var(--paper);border:3px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;min-height:44px}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px) 0 calc(env(safe-area-inset-left) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
@@ -299,6 +300,27 @@ window.addEventListener('error',e=>{if(!window.__villaReady)show(String(e.messag
 'use strict';
 const $=s=>document.querySelector(s);
 const cv=$('#game'), ctx=cv.getContext('2d');
+/* Capa de textos nítidos (modo Pixel). El mundo se dibuja a baja resolución y se agranda;
+   durante render() los textos, globos y marcadores se graban (HI) y hiFlush() los repite
+   en #gtx a resolución completa, con la misma transformación. */
+const tcv=document.createElement('canvas');tcv.id='gtx';cv.after(tcv);const tctx=tcv.getContext('2d');
+let HI=null,PIX=false,hiK=1,hiDirty=false;
+const _fillText=ctx.fillText.bind(ctx),_strokeText=ctx.strokeText.bind(ctx);
+function hiSnap(){return[ctx.getTransform(),ctx.font,ctx.fillStyle,ctx.strokeStyle,ctx.lineWidth,ctx.textAlign,ctx.textBaseline,ctx.globalAlpha,ctx.lineJoin]}
+ctx.fillText=function(s,x,y,m){if(HI){HI.push([0,hiSnap(),s,x,y,m]);return}m===undefined?_fillText(s,x,y):_fillText(s,x,y,m)};
+ctx.strokeText=function(s,x,y,m){if(HI){HI.push([1,hiSnap(),s,x,y,m]);return}m===undefined?_strokeText(s,x,y):_strokeText(s,x,y,m)};
+/** Dibuja fn(c) en la capa nítida si c es el lienzo del mundo en modo Pixel; si no, directo. */
+function hiDraw(c,fn){if(c===ctx&&HI){HI.push([2,hiSnap(),fn]);return}fn(c)}
+function hiFlush(){
+ const L=HI;HI=null;
+ if(hiDirty||(L&&L.length)){tctx.setTransform(1,0,0,1,0,0);tctx.clearRect(0,0,tcv.width,tcv.height);hiDirty=false}
+ if(!L||!L.length)return;
+ const k=hiK;tctx.lineCap='round';
+ for(const it of L){const[m,f,fs,ss,lw,ta,tb,ga,lj]=it[1];tctx.setTransform(m.a*k,m.b*k,m.c*k,m.d*k,m.e*k,m.f*k);tctx.font=f;tctx.fillStyle=fs;tctx.strokeStyle=ss;tctx.lineWidth=lw;tctx.textAlign=ta;tctx.textBaseline=tb;tctx.globalAlpha=ga;tctx.lineJoin=lj;
+  if(it[0]===2)it[2](tctx);else{const fn=it[0]?tctx.strokeText:tctx.fillText;it[5]===undefined?fn.call(tctx,it[2],it[3],it[4]):fn.call(tctx,it[2],it[3],it[4],it[5])}}
+ tctx.globalAlpha=1;
+ const d=SKY.dark;if(d>.02){tctx.setTransform(1,0,0,1,0,0);tctx.globalCompositeOperation='source-atop';tctx.fillStyle=`rgba(22,24,72,${.4*d})`;tctx.fillRect(0,0,tcv.width,tcv.height);tctx.globalCompositeOperation='source-over'}
+ hiDirty=true}
 const T=32, MW=96, MH=72, INK='#3a2a26', EAST_LV=8;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -797,6 +819,8 @@ function resize(){
  dpr=Math.min(window.devicePixelRatio||1,2.5); W=innerWidth; H=innerHeight;
  if(S&&S.set&&S.set.gfx!=='suave'){dpr=W>700?.6:.55;cv.style.imageRendering='pixelated'}else cv.style.imageRendering='auto';
  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+ PIX=!!(S&&S.set&&S.set.gfx!=='suave');
+ if(PIX){const fd=Math.min(window.devicePixelRatio||1,2.5);tcv.width=Math.round(W*fd);tcv.height=Math.round(H*fd);hiK=tcv.width/cv.width;tcv.style.display='block'}else{tcv.width=tcv.height=1;tcv.style.display='none';hiDirty=false}
  zoom=clamp(Math.min(W,H)/(9.5*T),.9,1.8)*uz;
  buildGround(); light.width=Math.max(1,Math.round(W/2)); light.height=Math.max(1,Math.round(H/2));
  sizeMini();
@@ -1225,14 +1249,14 @@ function drawDecor(c,k,x,y,t,sc=1){
  c.restore();
 }
 function drawDuck(c,x,y,dir,t){ell(c,x,y+3,9,3,'rgba(255,255,255,.35)');c.save();c.translate(x,y);c.scale(dir,1);c.beginPath();c.ellipse(0,0,7,4.5,0,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=1.8;c.strokeStyle=INK;c.stroke();circ(c,5,-5,3.4,'#fff',1.8);poly(c,[8,-5.5,11.5,-4.5,8,-3.5],'#ff9f1c',1.2);c.fillStyle=INK;c.beginPath();c.arc(5.8,-5.8,.8,0,7);c.fill();c.restore()}
-function bubble(c,x,y,text,col){
+function bubble(c,x,y,text,col){if(c===ctx&&HI)return hiDraw(c,g=>bubble(g,x,y,text,col));
  c.font='500 11px Fredoka,sans-serif';const words=text.split(' '),lines=[];let cur='';for(const w of words){const tt=cur?cur+' '+w:w;if(c.measureText(tt).width>130&&cur){lines.push(cur);cur=w}else cur=tt}lines.push(cur);
  const w=Math.max(...lines.map(l=>c.measureText(l).width))+16,h=lines.length*14+10,bx=x-w/2,by=y-h-8;
  box(c,bx,by,w,h,col||'#fff',8,2);poly(c,[x-5,by+h-1.5,x+5,by+h-1.5,x,by+h+6],col||'#fff',0);line(c,x-5,by+h,x,by+h+6,2);line(c,x+5,by+h,x,by+h+6,2);
  c.fillStyle=INK;c.textAlign='center';c.textBaseline='top';lines.forEach((l,i)=>c.fillText(l,x,by+6+i*14));
 }
-function emote(c,x,y,e){box(c,x-9,y-22,18,16,'#fff',6,2);poly(c,[x-3,y-7,x+3,y-7,x,y-2],'#fff',0);c.fillStyle=e==='♥'?'#ff5d5d':INK;c.font='700 11px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,x,y-14)}
-function label(c,x,y,t,bg,fg){c.font='600 11px Fredoka,sans-serif';const w=c.measureText(t).width+14;box(c,x-w/2,y-9,w,18,bg,9,2);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+.5)}
+function emote(c,x,y,e){if(c===ctx&&HI)return hiDraw(c,g=>emote(g,x,y,e));box(c,x-9,y-22,18,16,'#fff',6,2);poly(c,[x-3,y-7,x+3,y-7,x,y-2],'#fff',0);c.fillStyle=e==='♥'?'#ff5d5d':INK;c.font='700 11px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,x,y-14)}
+function label(c,x,y,t,bg,fg){if(c===ctx&&HI)return hiDraw(c,g=>label(g,x,y,t,bg,fg));c.font='600 11px Fredoka,sans-serif';const w=c.measureText(t).width+14;box(c,x-w/2,y-9,w,18,bg,9,2);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y+.5)}
 
 /* ================= SUELO POR BLOQUES ================= */
 const CH=16; let gs=1, gTimer=0; const chunks=new Map();
@@ -2183,7 +2207,7 @@ function drawAmbientWorld(c,t){
 
 /* ================= RENDER ================= */
 function render(){
- const t=TT;
+ const t=TT;HI=PIX?[]:null;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#4f9443';ctx.fillRect(0,0,cv.width,cv.height);
  const z=zoom*dpr;ctx.setTransform(z,0,0,z,-camX*z,-camY*z);
  const vx=Math.max(0,camX),vy=Math.max(0,camY),vw=Math.min(MW*T,camX+W/zoom)-vx,vh=Math.min(MH*T,camY+H/zoom)-vy;
@@ -2233,7 +2257,7 @@ function render(){
  for(const p of parts){const a=clamp(p.life/p.max*1.6,0,1);ctx.globalAlpha=a;if(p.t==='conf'){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);ctx.restore()}else{ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}}ctx.globalAlpha=1;
  // marcadores de edificios
  for(const id in bld){const b=bld[id];if(!inV(b.cx,b.by)||(b.st.east&&!eastOpen()))continue;const tl=todayList(id);const pend=tl.filter(h=>!isDone(h.id)).length;const bob=Math.sin(t*3+b.px)*2.5,y=b.top-14+bob;
-  if(tl.length){if(pend){circ(ctx,b.cx,y,10,'#ffc93c',2.5);ctx.fillStyle=INK;ctx.font='700 12px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(pend,b.cx,y+1)}else{circ(ctx,b.cx,y,10,'#3fbf6f',2.5);ctx.strokeStyle='#fff';ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(b.cx-4.5,y);ctx.lineTo(b.cx-1,y+3.5);ctx.lineTo(b.cx+5,y-3.5);ctx.stroke()}}
+  if(tl.length)hiDraw(ctx,c=>{if(pend){circ(c,b.cx,y,10,'#ffc93c',2.5);c.fillStyle=INK;c.font='700 12px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(pend,b.cx,y+1)}else{circ(c,b.cx,y,10,'#3fbf6f',2.5);c.strokeStyle='#fff';c.lineWidth=2.6;c.beginPath();c.moveTo(b.cx-4.5,y);c.lineTo(b.cx-1,y+3.5);c.lineTo(b.cx+5,y-3.5);c.stroke()}});
   const d=Math.hypot(P.x-b.door.x,P.y-b.door.y);if(d<T*5){ctx.globalAlpha=clamp((T*5-d)/T,0,1);const sr=stars(id);label(ctx,b.cx,b.by+26,b.st.name+' · nv. '+b.lvl+(sr?' ★'+sr:''),'#fff',INK);ctx.globalAlpha=1}}
  drawTutArrow(ctx,t);
  // nombre jugador
@@ -2241,11 +2265,12 @@ function render(){
  // burbujas
  for(const n of npcs){if(!inV(n.x,n.y)||!npcVisible(n))continue;const hy=n.cat?n.y-24:n.y-40;if(n.bub)bubble(ctx,n.x,hy,n.bub.t);else if(n.emo)emote(ctx,n.x,hy+4,n.emo.e);if(n.kind==='k'&&Math.hypot(P.x-n.x,P.y-n.y)<T*3&&!n.bub){ctx.font='600 9px Fredoka,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.strokeText(n.name,n.x,n.y+10);ctx.fillStyle='#fff';ctx.fillText(n.name,n.x,n.y+10)}}
  // flotantes
- for(const f of floaters){const a=clamp(f.life/f.max*2,0,1);ctx.globalAlpha=a;ctx.font='700 15px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=INK;let x=f.x;if(f.coin){drawCoin(ctx,x-20,f.y,6);x+=2}ctx.strokeText(f.t,x,f.y);ctx.fillStyle=f.c;ctx.fillText(f.t,x,f.y)}ctx.globalAlpha=1;
+ for(const f of floaters){const a=clamp(f.life/f.max*2,0,1);ctx.globalAlpha=a;ctx.font='700 15px Fredoka,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=INK;let x=f.x;if(f.coin){const cx=x-20,cy=f.y;hiDraw(ctx,c=>drawCoin(c,cx,cy,6));x+=2}ctx.strokeText(f.t,x,f.y);ctx.fillStyle=f.c;ctx.fillText(f.t,x,f.y)}ctx.globalAlpha=1;
  if(FG&&(FG.ph==='wait'||FG.ph==='play')){const ex=POND.x*T+(P.x-POND.x*T)*.6,ey=POND.y*T+(P.y-POND.y*T)*.55+Math.sin(TT*4)*1.5;line(ctx,P.x+6,P.y-20,ex,ey,1,'rgba(255,255,255,.9)');circ(ctx,ex,ey,3.4,'#ff5d5d',1.5)}
  for(const r of ripples){const a=r.t/.6;ctx.strokeStyle=`rgba(255,255,255,${.45*a})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(r.x,r.y,(1-a)*8+2,((1-a)*8+2)*.45,0,0,7);ctx.stroke()}
  drawLight();
  if(RAIN>.02){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(40,60,90,${.22*RAIN})`;ctx.fillRect(0,0,cv.width,cv.height);ctx.strokeStyle=`rgba(215,232,255,${.75*RAIN})`;ctx.lineWidth=1.7*dpr;ctx.beginPath();const n=Math.round(170*RAIN),Wc=cv.width,Hc=cv.height,tt=TT;for(let i=0;i<n;i++){const sx=(i*137.5+tt*60*dpr*(1+(i%3)*.3))%Wc,sy=(i*97.3+tt*900*dpr*(1+(i%5)*.12))%Hc;ctx.moveTo(sx,sy);ctx.lineTo(sx-4*dpr,sy+14*dpr)}ctx.stroke()}
+ hiFlush();
 }
 
 /* ================= UI ================= */

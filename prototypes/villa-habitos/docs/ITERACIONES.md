@@ -302,3 +302,10 @@ Mapa 96x72. Tiles: 0 pasto 1 vereda/pasaje 2 agua 3 plaza 4 bosque 5 asfalto 6 a
 - 5 arreglos: título sin sol duplicado ni árbol flotante; "pueblo" en vez de "ciudad"; mascota espera al fin del tutorial; HUD "Hoy —" durante onboarding; aviso del Observatorio.
 - Gráficos estilo Stardew: paleta cálida, contornos café oscuro, pasto con matas pixeladas, árboles con copa en capas y brillo arriba-izquierda, bosque denso con hojas pixel, pinos sombreados, chozas con tablones y techo de paja por hileras, veredas naturales en el caserío, modo Pixel (por defecto) / Suaves en Ajustes.
 - Tests: t.py, tsync, qa (0 errores, 60 fps), t11, gfx pixel/suave iPhone+iPad OK.
+
+## v30 — 2026-12-03 — Textos nítidos en modo Pixel
+- Causa: en Pixel el mundo se dibuja a 0,55× y se agranda con `image-rendering:pixelated`; los textos iban en esa misma capa y salían gruesos y borrosos.
+- Arreglo: capa `#gtx` a resolución completa encima del mundo (sin toques). Durante `render()` se graban `fillText`/`strokeText` del lienzo del mundo y los globos, etiquetas, emotes, marcadores de hábitos y monedas flotantes (`hiDraw`); `hiFlush()` los repite con la misma transformación × `hiK`. De noche la capa se oscurece igual que el mundo. En modo Suave la capa queda oculta (1×1 px).
+- Sin campos nuevos en la partida (no toca `migrate` ni sync).
+- Test nuevo: `tests/ttext.py` (falló antes del arreglo: "sin capa #gtx"; ahora `TEXT FAILS []`).
+- Tests: t.py (local noerr; equipo nuevo con el mismo 404 de la línea base), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, gfx pixel/suave iPhone+iPad noerr.
