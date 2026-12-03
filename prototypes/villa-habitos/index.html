@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#8fd36b">
 <meta name="description" content="Villa Hábitos: convierte pequeños hábitos sostenibles en un pueblo vivo que crece contigo.">
 <title>Villa Hábitos</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -102,7 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #tut{position:fixed;left:calc(env(safe-area-inset-left) + 10px);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:6;max-width:min(330px,70vw);background:var(--paper);border:3px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);padding:8px 8px 8px 12px;align-items:center;gap:8px;animation:pop .3s}
 #tut small{display:block;font-size:12px;color:var(--muted)}#tut b{display:block;font-weight:600;font-size:15px;line-height:1.2}
 #tut button{border:2px solid var(--line);background:var(--paper2);border-radius:10px;font-size:13px;padding:6px 8px;min-height:36px}
-#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:4;font-size:13px;color:#fff;background:rgba(43,33,64,.55);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);z-index:4;font-size:13px;color:#fff;background:rgba(43,33,64,.55);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}#hint.on{pointer-events:auto;cursor:pointer}#hint b{color:#ffe08a;font-weight:700}#fpsM{position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom) + 4px);z-index:9;font:11px/1.2 monospace;color:#fff;background:rgba(0,0,0,.5);padding:2px 5px;border-radius:4px;pointer-events:none;display:none}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(43,33,64,.35);z-index:4;display:none;pointer-events:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(255,255,255,.85);border:3px solid var(--ink)}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 124px);z-index:30;display:grid;gap:6px;justify-items:center;pointer-events:none;width:min(92vw,420px)}
@@ -286,7 +287,7 @@ textarea.inp{min-height:90px;font-size:13px;font-family:ui-monospace,monospace}
 <button id="act"><i>!</i><span id="actTxt">Entrar</span></button>
 <div id="tut" style="display:none"><div style="flex:1"><small id="tutN">Paso 1</small><b id="tutT"></b></div><button data-act="tutSkip" id="tutSkip" aria-label="Saltar tutorial">Saltar</button></div>
 <div id="fade"></div>
-<div id="hint">Toca un edificio para ir · arrastra para caminar</div>
+<div id="hint" role="button">Toca un edificio para ir · arrastra para caminar</div><div id="fpsM"></div>
 <div id="joy"><i></i></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="banner"><div><b id="banT"></b><small id="banS"></small></div></div>
@@ -327,6 +328,18 @@ function hiFlush(){
  const d=SKY.dark;if(d>.02&&hiBB){tctx.setTransform(1,0,0,1,0,0);tctx.globalCompositeOperation='source-atop';tctx.fillStyle=`rgba(22,24,72,${.4*d})`;tctx.fillRect(bx0,by0,bx1-bx0,by1-by0);tctx.globalCompositeOperation='source-over'}
  hiDirty=true;if(!hiBB)hiBB=[0,0,0,0]}
 const T=32, MW=96, MH=72, INK='#3a2a26', EAST_LV=8;
+/** Valores ajustables (v33+). Cambia aquí, no en el código. */
+const CFG={
+ idleSec:10,      // segundos sin tocar nada para bajar a fps de reposo
+ idleFps:30,      // fps en reposo (ahorro de batería)
+ baseDays:21,     // días de registro que guarda la base común para unir iPhone e iPad
+ baseKeep:4,      // cuántas versiones base recuerda cada equipo
+ backups:3,       // copias de partidas dañadas que se guardan aparte
+ gradAt:66,       // veces para graduar un hábito
+ gradCoins:40,    // premio único al graduar un hábito
+ stationBonus:8,  // estación completa hoy (deshacer quita lo mismo)
+ perfectBonus:25  // día perfecto (deshacer quita lo mismo)
+};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -412,7 +425,7 @@ let S=null;
 const uid=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function defaultState(){
  const tk=keyOf(new Date(Date.now()-4*3600e3));
- const s={v:1,savedAt:0,city:'Villa Hábitos',av:{name:'',skin:1,hair:0,hc:1,shirt:5,pants:0,hat:'none'},coins:30,st:{},log:{},bonus:{},hats:['none'],decor:[],mini:{},chest:{k:'',open:true},q:{k:'',list:[],flags:{}},pet:{k:'',name:'',xp:0,treats:0,asked:false},fish:{bait:3,caught:{},total:0},journal:{},reviews:{},paused:{},news:[],gz:'',fresh:'',ach:{},achSeen:[],qdone:0,hr:{},stc:{},east:0,goals:[],onb:0,tut:0,lots:{},res:{},bgrant:2,found:{},ns:1,set:{cycle:'real',snd:1,dayStart:4,weather:'auto',music:1,amb:1},made:tk};
+ const s={v:1,savedAt:0,city:'Villa Hábitos',av:{name:'',skin:1,hair:0,hc:1,shirt:5,pants:0,hat:'none'},coins:30,st:{},log:{},bonus:{},hats:['none'],decor:[],mini:{},chest:{k:'',open:true},q:{k:'',list:[],flags:{}},pet:{k:'',name:'',xp:0,treats:0,asked:false},fish:{bait:3,caught:{},total:0},journal:{},reviews:{},paused:{},news:[],gz:'',fresh:'',ach:{},achSeen:[],qdone:0,hr:{},stc:{},east:0,goals:[],onb:0,tut:0,lots:{},res:{},bgrant:2,found:{},ns:1,set:{cycle:'real',snd:1,dayStart:4,weather:'auto',music:1,amb:1,fps:0},made:tk};
  for(const st of ST) s.st[st.id]={xp:0,habits:(DEF_H[st.id]||[]).map(([n,d,days,fq,wq])=>Object.assign({id:uid(),n,d,days:days.slice(),c:tk,mini:DEF_MINI[n]||''},wq?{wq,u:'min'}:fq?{fq}:{}))};
  return s;
 }
@@ -464,11 +477,23 @@ function migrate(o){
  s.res=s.res&&typeof s.res==='object'?s.res:{};{const nr={};for(const p of PIL)nr[p.id]=Math.max(0,Math.round(+s.res[p.id]||0));for(const k in s.res)if(PK[k])nr[PK[k]]+=Math.max(0,Math.round(+s.res[k]||0));s.res=nr}
  for(const k in s.lots){const L=s.lots[k];if(!L||!/^[a-z]+:[0-5]$/.test(String(L.b)))delete s.lots[k];else{L.lv=clamp(+L.lv||1,1,3);L.acc=Math.max(0,+L.acc||0);L.t=+L.t||Date.now()}}
  s.bgrant=+s.bgrant||1;s.sb=+s.sb||0;s.amt=s.amt&&typeof s.amt==='object'?s.amt:{};s.plan=s.plan&&typeof s.plan==='object'?Object.assign({wk:'',paid:{}},s.plan):{wk:'',paid:{}};if(!s.plan.paid||typeof s.plan.paid!=='object')s.plan.paid={};s.drg=s.drg&&typeof s.drg==='object'?Object.assign({lv:1,hp:160,day:'',tries:3,wins:0},s.drg):{lv:1,hp:160,day:'',tries:3,wins:0};s.en=Math.max(0,Math.min(12,+s.en||0));s.clear=Array.isArray(s.clear)?s.clear.filter(c=>Array.isArray(c)&&c.length>=2):[];s.need=s.need&&typeof s.need==='object'?{c:+s.need.c||0,l:+s.need.l||0,a:+s.need.a||0,t:+s.need.t||Date.now()}:{c:40,l:40,a:40,t:Date.now()};s.tools=s.tools&&typeof s.tools==='object'?s.tools:{hacha:1};s.tools.hacha=1;s.gid=typeof s.gid==='string'?s.gid:null;
- s.chk=s.chk&&typeof s.chk==='object'?s.chk:{};s.vp=s.vp&&typeof s.vp==='object'?s.vp:null;s.era=s.era==null?null:+s.era||0;
+ {const n=s.need,c=v=>clamp(Number.isFinite(+v)?+v:40,0,100);s.need={c:c(n.c),l:c(n.l),a:c(n.a),t:Number.isFinite(+n.t)?+n.t:Date.now()}}
+ for(const k in s.amt){const d=s.amt[k];if(!d||typeof d!=='object'||Array.isArray(d)){delete s.amt[k];continue}for(const h in d){const v=+d[h];if(!Number.isFinite(v)||v<=0)delete d[h];else d[h]=Math.min(v,1e5)}}
+ {const g=s.drg,f=(v,a,b,df)=>Number.isFinite(+v)?clamp(+v,a,b):df;s.drg={lv:Math.round(f(g.lv,1,99,1)),hp:f(g.hp,0,1e6,160),day:typeof g.day==='string'?g.day:'',tries:Math.round(f(g.tries,0,3,3)),wins:Math.round(f(g.wins,0,1e4,0))}}
+ s.decor=s.decor.filter(d=>d&&typeof d.k==='string'&&Number.isInteger(+d.slot)&&+d.slot>=0).map(d=>({k:d.k,slot:+d.slot}));{const sl=new Set();s.decor=s.decor.filter(d=>!sl.has(d.slot)&&sl.add(d.slot))}
+ s.hats=[...new Set(s.hats.filter(h=>typeof h==='string'))];if(!s.hats.includes('none'))s.hats.unshift('none');
+ for(const id in s.fish.caught){const x=s.fish.caught[id];if(!x||typeof x!=='object'){delete s.fish.caught[id];continue}x.n=Math.max(0,Math.round(+x.n||0));x.best=Math.max(0,+x.best||0)}
+ s.chk=s.chk&&typeof s.chk==='object'?s.chk:{};s.grad=s.grad&&typeof s.grad==='object'&&!Array.isArray(s.grad)?s.grad:null;if(!s.grad){s.grad={};const cn={};for(const k in s.log)for(const id of s.log[k])cn[id]=(cn[id]||0)+1;for(const id in cn)if(cn[id]>=CFG.gradAt)s.grad[id]=1}delete s.base;s.bases=Array.isArray(s.bases)?s.bases.filter(b=>b&&typeof b==='object'&&+b.at>0&&b.log&&b.res&&b.xp).slice(0,CFG.baseKeep):[];s.vp=s.vp&&typeof s.vp==='object'?s.vp:null;s.era=s.era==null?null:+s.era||0;
  for(const k in s.st){const st=s.st[k];if(st&&Array.isArray(st.habits))for(const h of st.habits){h.fq=Math.max(0,Math.min(6,Math.round(+h.fq||0)));if(!h.fq)delete h.fq;if(h.wq){h.wq=Math.max(1,+h.wq||0);if(!UNITS0[h.u])h.u='min';delete h.fq}else delete h.wq}}s.stats=s.stats&&typeof s.stats==='object'?s.stats:{};
  return s;
 }
-function load(){try{const r=localStorage.getItem(LSK);if(r)return migrate(JSON.parse(r))}catch(e){}try{return migrate(defaultState())}catch(e){return defaultState()}}
+/* Carga segura (v33): si la partida está dañada se guarda aparte (LSK-danado-*) y se usa la última copia buena (LSK-ok). */
+let LOADWARN='';
+function keepBad(r){try{localStorage.setItem(LSK+'-danado-'+Date.now(),r);const ks=Object.keys(localStorage).filter(x=>x.startsWith(LSK+'-danado-')).sort();while(ks.length>CFG.backups)localStorage.removeItem(ks.shift())}catch(_){}}
+function load(){let r=null;try{r=localStorage.getItem(LSK)}catch(e){}
+ if(r){try{const s=migrate(JSON.parse(r));try{localStorage.setItem(LSK+'-ok',r)}catch(_){}return s}catch(e){keepBad(r);LOADWARN='bad'}
+  try{const p=localStorage.getItem(LSK+'-ok');if(p){const s=migrate(JSON.parse(p));LOADWARN='prev';return s}}catch(e){}}
+ try{return migrate(defaultState())}catch(e){return defaultState()}}
 S=load();
 function applyStc(){for(const st of ST){const d=ST_DEF[st.id],c=(S.stc&&S.stc[st.id])||{};st.name=c.name||d.name;if(c.col){st.col=c.col;st.roof=shade(c.col,-.15);st.wall=shade(c.col,.86)}else{st.col=d.col;st.roof=d.roof;st.wall=d.wall}}}
 
@@ -508,7 +533,7 @@ function streakInfo(h){
  const w0=weekKey(now0());
  return{n,used,left:Math.max(0,2-(wk[w0]||0))};
 }
-const GRAD=66;
+const GRAD=CFG.gradAt;
 let totCache=null,totKey='';
 function totals(){const key=S.savedAt+'|'+Object.keys(S.log).length+'|'+Object.values(S.log).reduce((a,v)=>a+v.length,0);if(totCache&&totKey===key)return totCache;const t={};for(const k in S.log)for(const id of S.log[k])t[id]=(t[id]||0)+1;totKey=key;return totCache=t}
 function activeDays(){let n=0;for(const k in S.log)if(S.log[k].length)n++;return n}
@@ -558,8 +583,9 @@ function toggleHabit(sid,hid,mini){
   if(S.fish.bait>0)S.fish.bait--;
   S.log[k]=S.log[k].filter(x=>x!==hid); st.xp=Math.max(0,st.xp-D.xp); S.coins=Math.max(0,S.coins-D.c);S.res[PK[sid]]=Math.max(0,(S.res[PK[sid]]||0)-Math.ceil(D.xp/2));needFill(PK[sid],WATER_RE.test(h.n),-1);S.en=Math.max(0,(S.en||0)-1);
   floater(b.cx,b.top-10,'-'+D.xp+' XP','#8a7fa0');
-  if(B.s.includes(sid)){B.s=B.s.filter(x=>x!==sid);S.coins=Math.max(0,S.coins-15)}
-  if(B.all){B.all=false;S.coins=Math.max(0,S.coins-50)}
+  if(B.s.includes(sid)){B.s=B.s.filter(x=>x!==sid);S.coins=Math.max(0,S.coins-CFG.stationBonus)}
+  if(B.all){B.all=false;S.coins=Math.max(0,S.coins-CFG.perfectBonus)}
+  if(S.pet.k&&S.pet.xp>0)S.pet.xp--;
   snd('undo');
  } else {
   const D=mini?{xp:Math.ceil(D0.xp/2),c:Math.ceil(D0.c/2)}:D0;
@@ -569,7 +595,7 @@ function toggleHabit(sid,hid,mini){
   {const rr=Math.ceil(D.xp/2);S.res[PK[sid]]=(S.res[PK[sid]]||0)+rr;setTimeout(()=>floater(b.cx,b.top-34,'+'+rr+' '+RES[sid][1]+' '+RES[sid][0],SID[sid].col),250);needDecay();needFill(PK[sid],WATER_RE.test(h.n),1);S.en=Math.min(12,(S.en||0)+1);tickLots();computeVit();for(let i=0;i<14;i++)setTimeout(()=>bloomFx(sid),i*60);if(!founded(sid))setTimeout(()=>foundStation(sid),900)}
   setTimeout(()=>tutEv('habit'),50);
   S.hr[k]=S.hr[k]||{};S.hr[k][hid]=new Date().getHours();
-  {const tt=totals()[hid]||0;if(tt===GRAD){addNews('Se graduó el hábito «'+h.n.slice(0,40)+'».');setTimeout(()=>{banner('¡Hábito graduado!',h.n.slice(0,40)+' · '+GRAD+' veces','#3fbf6f');snd('lvl');fireworks()},1100);S.coins+=40}}
+  {const tt=totals()[hid]||0;if(tt>=GRAD&&!S.grad[hid]){S.grad[hid]=k;addNews('Se graduó el hábito «'+h.n.slice(0,40)+'».');setTimeout(()=>{banner('¡Hábito graduado!',h.n.slice(0,40)+' · '+GRAD+' veces','#3fbf6f');snd('lvl');fireworks()},1100);S.coins+=CFG.gradCoins}}
   if(firstToday&&!B.back&&isReturn()){B.back=true;S.coins+=10;setTimeout(()=>{banner('¡Qué bueno verte!','Volviste · +10 monedas de regreso','#ff9f1c');snd('coin')},450)}
   petGain(1);petHappy();
   if(S.fish.bait<20)S.fish.bait++;
@@ -578,9 +604,9 @@ function toggleHabit(sid,hid,mini){
   floater(b.cx,b.top-14,'+'+D.xp+' XP',SID[sid].col); floater(b.cx+6,b.top+6,'+'+D.c,'#ffc93c',true);
   burst(b.cx,b.top+20,SID[sid].col,16); snd('ok'); b.bounce=1;
   const tl=todayList(sid);
-  if(tl.length&&tl.every(x=>isDone(x.id))&&!B.s.includes(sid)){B.s.push(sid);S.coins+=8;setTimeout(()=>{toast(SID[sid].name+' completo hoy · +8 monedas');snd('coin')},350)}
+  if(tl.length&&tl.every(x=>isDone(x.id))&&!B.s.includes(sid)){B.s.push(sid);S.coins+=CFG.stationBonus;setTimeout(()=>{toast(SID[sid].name+' completo hoy · +'+CFG.stationBonus+' monedas');snd('coin')},350)}
   const tc=todayCount();
-  if(tc.tot&&tc.done===tc.tot&&!B.all){B.all=true;S.coins+=25;addNews('¡Día perfecto! Se cumplieron todos los hábitos.');setTimeout(()=>{banner('¡Día perfecto!','Cumpliste todo · +25 monedas','#3fbf6f');fireworks();snd('lvl')},700)}
+  if(tc.tot&&tc.done===tc.tot&&!B.all){B.all=true;S.coins+=CFG.perfectBonus;addNews('¡Día perfecto! Se cumplieron todos los hábitos.');setTimeout(()=>{banner('¡Día perfecto!','Cumpliste todo · +'+CFG.perfectBonus+' monedas','#3fbf6f');fireworks();snd('lvl')},700)}
  }
  const after=lvl(sid);
  if(after!==before){applyLevel(sid,after>before)}
@@ -876,9 +902,17 @@ function onTap(sx,sy){
  goTo(w.x,w.y,null); tapMark(w);
 }
 let mark=null; function tapMark(w){mark={x:w.x,y:w.y,t:.6}}
-function goTo(x,y,goal){if(pathTo(P,x,y)){P.goal=goal}else{P.goal=null}}
-function goStation(id){if(SID[id].east&&!eastOpen()){toast('Se abre en ciudad nv. '+EAST_LV);return}const b=bld[id];goTo(b.door.x-6,b.door.y+4,{type:'st',id})}
-let hintT=null; function hideHint(){const h=$('#hint');if(h.style.opacity!=='0'){h.style.opacity='0'}}
+function goTo(x,y,goal){if(pathTo(P,x,y)){P.goal=goal;return true}P.goal=null;return false}
+function goStation(id){if(SID[id].east&&!eastOpen()){toast('Se abre en ciudad nv. '+EAST_LV);return}const b=bld[id];if(!goTo(b.door.x-6,b.door.y+4,{type:'st',id}))openStation(id)}
+let hintT=null,hintG=null; function hideHint(){const h=$('#hint');if(h.style.opacity!=='0'){h.style.opacity='0'}}
+// Una sola acción siguiente: la pista de abajo muestra nextGoal() y se toca para hacerla.
+function updHint(){const h=$('#hint');if(!h||!S.av.name||!S.onb)return;let g;try{g=nextGoal()}catch(e){return}hintG=g;h.innerHTML='<i style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:'+(g.col||'#ffb020')+'"></i>'+esc(g.t)+(g.b?' · <b>'+esc(g.b)+' ›</b>':' · <b>Ver ›</b>')}
+let hintU=0;function hintVis(now){const h=$('#hint');if(!h)return;if(now-hintU>4000){hintU=now;updHint()}if(P.moving||joy||keys.size)walkT=now;const tu=$('#tut');
+ const off=!hintG||sheetOpen||document.querySelector('#title')||(tu&&tu.style.display==='flex')||now-walkT<1500;
+ h.style.opacity=off?'0':'1';h.classList.toggle('on',!off)}
+$('#hint').addEventListener('click',e=>{e.stopPropagation();const g=hintG;if(!g||!$('#hint').classList.contains('on'))return;
+ if(g.act==='go'&&g.id)goStation(g.id);else if(g.act==='collectAll')collectAll();else if(g.act==='goBarrio')goBarrio(g.a);else if(g.act==='quick')openQuick();else openObjectives('hoy');
+ setTimeout(refreshHUD,50)});
 
 /* acción cercana */
 let near=null;
@@ -1647,7 +1681,42 @@ function collectAll(){let n=0;for(const f of LOTS)if(lotReady(f))n+=collectLot(f
 const DEV=(()=>{try{let d=localStorage.getItem('villa-dev');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('villa-dev',d)}return d}catch(e){return'x'+Math.random().toString(36).slice(2,8)}})();
 let SY=(()=>{try{return Object.assign({push:0,remote:0,at:0},JSON.parse(localStorage.getItem('villa-sync')||'{}'))}catch(e){return{push:0,remote:0,at:0}}})();
 function sySave(){try{localStorage.setItem('villa-sync',JSON.stringify(SY))}catch(e){}}
-function mergeStates(a,b){if((a.epoch||0)!==(b.epoch||0)){const w=(a.epoch||0)>(b.epoch||0)?a:b;const r0=JSON.parse(JSON.stringify(w));r0.savedAt=Date.now();return r0}const n=(a.savedAt||0)>=(b.savedAt||0)?a:b,o=n===a?b:a,r=JSON.parse(JSON.stringify(n));
+/* Unión a 3 vías (v33). S.bases = fotos de las últimas versiones de la nube que este equipo conoce (más nueva primero).
+   Al llegar otra versión se busca su ancestro (state.sb) entre ellas: resultado = local + nube − ancestro.
+   Así se suma lo que ganó cada equipo y se respeta lo que cada uno desmarcó, incluso si los dos escribieron a la vez. */
+function baseOf(s){const days={},mini={},cut=keyOf(daysBack(CFG.baseDays));for(const k in s.log||{})if(k>=cut)days[k]=(s.log[k]||[]).slice();for(const k in s.mini||{})if(k>=cut)mini[k]=(s.mini[k]||[]).slice();
+ const xp={};for(const id in s.st||{})xp[id]=(s.st[id]&&s.st[id].xp)||0;
+ return{at:+s.sb||0,coins:+s.coins||0,res:Object.assign({},s.res||{}),xp,bait:(s.fish&&s.fish.bait)||0,ft:(s.fish&&s.fish.total)||0,pxp:(s.pet&&s.pet.xp)||0,ptr:(s.pet&&s.pet.treats)||0,en:+s.en||0,log:days,mini}}
+function pushBase(st,at){const b=baseOf(st);b.at=at;S.bases=[b].concat((S.bases||[]).filter(x=>x.at!==at)).slice(0,CFG.baseKeep)}
+const baseFor=(a,b)=>(a.bases||[]).find(x=>x.at===(+b.sb||0));
+function merge3(a,b,B){const r=JSON.parse(JSON.stringify(b)),d3=(x,y,z)=>(+x||0)+(+y||0)-(+z||0);
+ r.coins=Math.max(0,Math.round(d3(a.coins,b.coins,B.coins)));
+ r.res={};for(const p of PIL)r.res[p.id]=Math.max(0,Math.round(d3((a.res||{})[p.id],(b.res||{})[p.id],B.res[p.id])));
+ for(const id in r.st||{})if(a.st&&a.st[id])r.st[id].xp=Math.max(0,Math.round(d3(a.st[id].xp,r.st[id].xp,B.xp[id])));
+ // hábitos: la lista del más reciente; los creados en el otro equipo se suman
+ for(const id in a.st||{}){if(!r.st[id])continue;const have=new Set(r.st[id].habits.map(h=>h.id));for(const h of a.st[id].habits||[])if(!have.has(h.id)&&h.c>=keyOf(new Date(B.at||0)))r.st[id].habits.push(h)}
+ const set3=(x,y,z)=>{const X=x||[],Y=y||[];if(!z)return[...new Set([...X,...Y])];const gone=new Set([...z.filter(v=>!X.includes(v)),...z.filter(v=>!Y.includes(v))]);return[...new Set([...X,...Y])].filter(v=>!gone.has(v))};
+ r.log={};for(const k of new Set([...Object.keys(a.log||{}),...Object.keys(b.log||{})])){const v=set3((a.log||{})[k],(b.log||{})[k],B.log[k]);if(v.length)r.log[k]=v}
+ r.mini={};for(const k of new Set([...Object.keys(a.mini||{}),...Object.keys(b.mini||{})])){const v=set3((a.mini||{})[k],(b.mini||{})[k],B.mini[k]);if(v.length)r.mini[k]=v}
+ r.lots=Object.assign({},JSON.parse(JSON.stringify(a.lots||{})),r.lots||{});for(const k in a.lots||{}){const x=a.lots[k],y=(b.lots||{})[k];if(y&&(x.lv||1)>(y.lv||1))r.lots[k]=JSON.parse(JSON.stringify(x))}
+ r.fish=r.fish||{bait:3,caught:{},total:0};const fa=a.fish||{};r.fish.bait=clamp(Math.round(d3(fa.bait,r.fish.bait,B.bait)),0,20);r.fish.total=Math.max(0,d3(fa.total,r.fish.total,B.ft));
+ for(const id in fa.caught||{}){const x=fa.caught[id],y=r.fish.caught[id];r.fish.caught[id]=y?{n:Math.max(x.n||0,y.n||0),best:Math.max(x.best||0,y.best||0)}:x}
+ if(a.pet&&r.pet&&a.pet.k===r.pet.k){r.pet.xp=Math.max(0,d3(a.pet.xp,r.pet.xp,B.pxp));r.pet.treats=Math.max(0,Math.round(d3(a.pet.treats,r.pet.treats,B.ptr)))}
+ r.en=clamp(Math.round(d3(a.en,r.en,B.en)),0,12);
+ r.hats=[...new Set([...(a.hats||[]),...(r.hats||[])])];{const used=new Set((r.decor||[]).map(x=>x.slot));r.decor=(r.decor||[]).concat((a.decor||[]).filter(x=>!used.has(x.slot)))}
+ if(a.q&&r.q&&a.q.k===r.q.k){for(const q of r.q.list||[]){const o=(a.q.list||[]).find(x=>x.id===q.id);if(o&&o.claimed)q.claimed=true}r.q.flags=Object.assign({},a.q.flags||{},r.q.flags||{})}
+ if(a.chest&&r.chest&&a.chest.k===r.chest.k)r.chest.open=!!(a.chest.open||r.chest.open);
+ if(a.bonus)for(const k in a.bonus){const x=a.bonus[k],y=(r.bonus||{})[k];if(!y){r.bonus=r.bonus||{};r.bonus[k]=x}else{y.s=[...new Set([...(x.s||[]),...(y.s||[])])];y.all=!!(x.all||y.all);y.back=!!(x.back||y.back)}}
+ for(const k in a.hr||{})r.hr[k]=Object.assign({},a.hr[k],r.hr[k]||{});
+ r.ach=Object.assign({},a.ach||{},r.ach||{});r.achSeen=[...new Set([...(a.achSeen||[]),...(r.achSeen||[])])];r.grad=Object.assign({},a.grad||{},r.grad||{});
+ r.amt=r.amt||{};for(const k in a.amt||{}){r.amt[k]=r.amt[k]||{};for(const h in a.amt[k])r.amt[k][h]=Math.max(r.amt[k][h]||0,a.amt[k][h])}
+ r.plan=r.plan||{wk:'',paid:{}};r.plan.paid=Object.assign({},(a.plan||{}).paid||{},r.plan.paid||{});r.tools=Object.assign({},a.tools||{},r.tools||{});
+ {const seen=new Set((r.clear||[]).map(c=>c[0]+','+c[1]));r.clear=(r.clear||[]).concat((a.clear||[]).filter(c=>!seen.has(c[0]+','+c[1])))}
+ r.chk=Object.assign({},a.chk||{},r.chk||{});r.reviews=Object.assign({},a.reviews||{},r.reviews||{});r.found=Object.assign({},a.found||{},r.found||{});
+ if(a.journal){r.journal=r.journal||{};for(const k in a.journal)if(!(k in r.journal))r.journal[k]=a.journal[k]}
+ {const seen=new Set((r.news||[]).map(n=>n.k+n.t));r.news=(r.news||[]).concat((a.news||[]).filter(n=>!seen.has(n.k+n.t))).slice(-60)}
+ r.savedAt=Date.now();return r}
+function mergeStates(a,b){{const B=(a.epoch||0)===(b.epoch||0)&&baseFor(a,b);if(B)return merge3(a,b,B)}if((a.epoch||0)!==(b.epoch||0)){const w=(a.epoch||0)>(b.epoch||0)?a:b;const r0=JSON.parse(JSON.stringify(w));r0.savedAt=Date.now();return r0}const n=(a.savedAt||0)>=(b.savedAt||0)?a:b,o=n===a?b:a,r=JSON.parse(JSON.stringify(n));
  const uni=(x,y)=>[...new Set([...(x||[]),...(y||[])])];
  for(const k in o.log||{})r.log[k]=uni(r.log[k],o.log[k]);
  for(const k in o.mini||{})r.mini[k]=uni(r.mini[k],o.mini[k]);
@@ -1863,8 +1932,8 @@ function isFreshS(s){return !s||!s.onb||!s.av||!s.av.name}
 function habIds(s){const o=new Set();for(const k in s.st||{})for(const h of(s.st[k].habits||[]))o.add(h.id);return o}
 function sameGame(a,b){if(a.gid&&b.gid)return a.gid===b.gid;const A=habIds(a),B=habIds(b);for(const x of A)if(B.has(x))return true;return false}
 function ensureGid(){if(!S.gid)S.gid=uid()}
-function adoptCloud(d){const at=+d.savedAt||Date.now();S=migrate(d.state);S.gid=S.gid||d.gid||null;S.sb=at;S.savedAt=at;persistLocal();onStateReplaced();updSync()}
-function mergeIn(d){const at=+d.savedAt||0;const rs=migrate(d.state);const g=S.gid||rs.gid||d.gid||null;S=mergeStates(S,rs);S.gid=g;S.sb=at;persistLocal();onStateReplaced()}
+function adoptCloud(d){const at=+d.savedAt||Date.now();S=migrate(d.state);S.gid=S.gid||d.gid||null;S.sb=at;S.savedAt=at;pushBase(S,at);persistLocal();onStateReplaced();updSync()}
+function mergeIn(d){const at=+d.savedAt||0;const rs=migrate(d.state);const g=S.gid||rs.gid||d.gid||null;S=mergeStates(S,rs);S.gid=g;S.sb=at;pushBase(rs,at);persistLocal();onStateReplaced()}
 function sumOf(s){let hb=0,dn=0;for(const k in s.st||{})hb+=(s.st[k].habits||[]).length;for(const k in s.log||{})dn+=(s.log[k]||[]).length;let lv=1;for(const k in s.st||{})lv+=Math.max(0,lvlOfXp((s.st[k]||{}).xp||0)-1);return{name:(s.av&&s.av.name)||'Sin nombre',hb,dn,coins:s.coins||0,lv,pet:s.pet&&s.pet.k?s.pet.name:'',built:Object.keys(s.lots||{}).length,days:Object.keys(s.log||{}).filter(k=>(s.log[k]||[]).length).length}}
 function askChoose(d){if(choosing)return;choosing=true;const rs=migrate(d.state),A=sumOf(S),B=sumOf(rs);
  const card=(x,who,act)=>`<div class="pick"><small>${who}</small><b>${esc(x.name)}</b><span>${x.hb} hábitos · ${x.dn} cumplidos en ${x.days} días</span><span>Nivel ${x.lv} · ${x.coins} monedas${x.pet?' · '+esc(x.pet):''}</span><button class="btn go w" data-act="${act}">Quedarme con esta</button></div>`;
@@ -1890,8 +1959,8 @@ async function flushCloud(force){
     else{mergeIn(d);toast('Se juntó tu progreso del otro equipo')}}}
   if(isFreshS(S)){saving=false;sync='cloud';updSync();return}
   ensureGid();const at=Math.max(S.savedAt||0,Date.now());S.savedAt=at;
-  await dbRef.set({savedAt:at,dev:DEV,gid:S.gid,state:JSON.parse(JSON.stringify(S))});
-  S.sb=at;persistLocal();SY.at=Date.now();sySave();sync='cloud';cloudState='ok';
+  const up=JSON.parse(JSON.stringify(S));delete up.bases;await dbRef.set({savedAt:at,dev:DEV,gid:S.gid,state:JSON.parse(JSON.stringify(up))});
+  S.sb=at;pushBase(up,at);persistLocal();SY.at=Date.now();sySave();sync='cloud';cloudState='ok';
  }catch(e){if(e&&e.code==='invalid_argument'){dbRef=null;sync='local';cloudState='local'}else{sync='err';cloudState='err'}}
  saving=false;updSync();if(pendingSave){pendingSave=false;flushCloud()}
 }
@@ -1899,7 +1968,7 @@ function onRemote(d){if(!d||!d.state||choosing)return;const at=+d.savedAt||0;if(
  if(isFreshS(rs))return;
  if(isFreshS(S)){adoptCloud(d);toast('Se cargó tu partida de tu cuenta');return}
  if(!sameGame(S,Object.assign(rs,{gid:rs.gid||d.gid}))){askChoose(d);return}
- if(dirty()){mergeIn(d);save()}else adoptCloud(d);
+ if(dirty()||((+rs.sb||0)<(S.sb||0)&&baseFor(S,rs))){mergeIn(d);save()}else adoptCloud(d);
  toast('Progreso actualizado desde tu otro equipo');SY.at=Date.now();sySave();updSync()}
 async function pullCloud(){if(!dbRef||choosing)return;try{const s=await dbRef.get();if(s.exists)onRemote(s.data());SY.at=Date.now();sySave();updSync()}catch(e){}}
 async function initCloud(){
@@ -2166,6 +2235,8 @@ function snd(k){if(!S.set.snd)return;unlockAudio();
 
 /* ================= ACTUALIZAR ================= */
 let TT=0,last=performance.now(),skyT=0,miniTm=0,dayK=null;
+let lastAct=performance.now(),FR=0,FPS=0,fpsT=performance.now(),walkT=0;
+addEventListener('pointerdown',()=>{lastAct=performance.now()},{capture:true,passive:true});addEventListener('keydown',()=>{lastAct=performance.now()},{capture:true});addEventListener('wheel',()=>{lastAct=performance.now()},{capture:true,passive:true});addEventListener('visibilitychange',()=>{lastAct=performance.now()});
 function moveEnt(e,dt){
  if(!e.path||!e.path.length){e.moving=false;return true}
  const tg=e.path[0],dx=tg.x-e.x,dy=tg.y-e.y,d=Math.hypot(dx,dy),sp=(e===P&&e.goal?e.speed*1.25:e.speed)*dt;
@@ -2470,7 +2541,9 @@ sb.addEventListener('click',e=>{
   case'avSave':{const n=sb.querySelector('#avName').value.trim().slice(0,18),c=sb.querySelector('#cityName').value.trim().slice(0,22);S.av.name=n||'Vecino';S.city=c||'Villa Hábitos';const first=curSheet.locked;curSheet.locked=false;save();refreshHUD();closeSheet();if(first){if(!S.onb){setTimeout(openOnboard,300)}else{setTimeout(()=>{banner('¡Bienvenido, '+S.av.name+'!','Toca un edificio para empezar','#5b67f0');snd('lvl')},350)}}break}
   case'set':S.set[el.dataset.k]=isNaN(+el.dataset.v)?el.dataset.v:+el.dataset.v;if(el.dataset.k==='snd'&&S.set.snd)unlockAudio();if(el.dataset.k==='city'){if(!S.set.city)CARS.length=0;else syncTraffic(true)}if(el.dataset.k==='gfx'){resize()}computeSky();save();refreshHUD();curSheet.re();break;
   case'copy':{const txt=JSON.stringify(S);const ta=sb.querySelector('#bk');ta.value=txt;ta.select();try{navigator.clipboard.writeText(txt).then(()=>toast('Respaldo copiado'),()=>toast('Selecciona el texto y cópialo'))}catch(_){toast('Selecciona el texto y cópialo')}break}
-  case'restore':{try{const o=JSON.parse(sb.querySelector('#bk').value);S=migrate(o);save();onStateReplaced();toast('Respaldo restaurado');closeSheet()}catch(_){toast('Ese texto no es un respaldo válido')}break}
+  case'restore':{let o=null;try{o=JSON.parse(sb.querySelector('#bk').value)}catch(_){}if(o&&o.state&&!o.st)o=o.state;if(!validBackup(o)){toast('Ese texto no es un respaldo de Villa Hábitos');break}confirmRestore(o);break}
+   case'restoreOk':{if(pendingRestore)doRestore(pendingRestore,'Respaldo restaurado');pendingRestore=null;break}
+   case'restoreUndo':{let o=null;try{o=JSON.parse(localStorage.getItem(LSK+'-antes')||'null')}catch(_){}if(validBackup(o)){doRestore(o,'Volviste a la partida de antes');try{localStorage.removeItem(LSK+'-antes')}catch(_){}}break}
   case'reset':if(el.dataset.sure){const keep=S.av;S=defaultState();S.av=keep;save();onStateReplaced();closeSheet();toast('Ciudad reiniciada')}else{el.dataset.sure='1';el.textContent='Toca otra vez para borrar todo'}break;
  }
 });
@@ -2560,7 +2633,7 @@ function openSettings(){openSheet(()=>{
  <h3>Modo descanso</h3><p class="sm" style="margin-top:-4px">Para vacaciones, exámenes o días enfermo. Los días en descanso no cuentan como fallas: tus rachas y estaciones quedan congeladas. Puedes seguir marcando hábitos si quieres.</p>
  ${paused(todayKey())?`<p style="margin:6px 0"><b>Activo</b> hasta el ${fmtDay(pauseEnd())}.</p><button class="btn w" data-act="unpause">Terminar el descanso hoy</button>`:`<div class="row">${[1,3,7,14].map(n=>`<button class="btn" data-act="pause" data-n="${n}" style="flex:1">${n} ${n===1?'día':'días'}</button>`).join('')}</div>`}
  <div class="tg"><span>Sonido</span>${seg('snd',[[1,'Sí'],[0,'No']])}</div>
- <div class="tg"><span>Música suave</span>${seg('music',[[1,'Sí'],[0,'No']])}</div>
+ <div class="tg"><span>Música suave</span>${seg('music',[[1,'Sí'],[0,'No']])}</div><div class="tg"><span>Mostrar fps</span>${seg('fps',[[1,'Sí'],[0,'No']])}</div>
  <div class="tg"><span>Volumen de la música</span><input type="range" id="volR" min="0" max="1" step="0.05" value="${musVol()}" aria-label="Volumen de la música" style="width:150px"></div>
  <p class="sm" style="margin-top:-2px">La música cambia sola: día, tarde, noche, lluvia y feria del fin de semana.${MUS.cur?' Ahora suena «'+esc(MUS.cur.n)+'».':''} En iPhone, si el modo silencio está activo no suena.</p>
  <div class="tg"><span>Gráficos</span><div class="seg">${[['pixel','Pixel (Stardew)'],['suave','Suaves']].map(([v,n])=>`<button data-act="set" data-k="gfx" data-v="${v}" class="${(S.set.gfx==='suave'?'suave':'pixel')===v?'on':''}">${n}</button>`).join('')}</div></div>
@@ -2572,7 +2645,7 @@ function openSettings(){openSheet(()=>{
  <p style="margin:6px 0"><b>${esc(syncText())}</b></p><button class="btn w" data-act="syncNow">Sincronizar ahora</button>
  <h3>Respaldo</h3><p class="sm" style="margin-top:-4px">Copia tu progreso o pega uno para restaurarlo.</p>
  <textarea class="inp" id="bk" placeholder="Pega aquí un respaldo"></textarea>
- <div class="row" style="margin-top:8px"><button class="btn" data-act="copy" style="flex:1">Copiar respaldo</button><button class="btn" data-act="restore" style="flex:1">Restaurar</button></div>
+ <div class="row" style="margin-top:8px"><button class="btn" data-act="copy" style="flex:1">Copiar respaldo</button><button class="btn" data-act="restore" style="flex:1">Restaurar</button></div>${(()=>{try{return localStorage.getItem(LSK+'-antes')}catch(_){return null}})()?'<button class="btn w" data-act="restoreUndo" style="margin-top:6px">Volver a la partida de antes de restaurar</button>':''}
  <h3>Zona peligrosa</h3><button class="btn danger w" data-act="reset">Reiniciar la ciudad</button>`;
  const vr=sb.querySelector('#volR');if(vr)vr.oninput=e=>{S.set.vol=+e.target.value;if(MUS.bus&&AC)MUS.bus.gain.setTargetAtTime(musVol()*.9,AC.currentTime,.05);try{localStorage.setItem(LSK,JSON.stringify(S))}catch(er){}};vr&&(vr.onchange=()=>save());
 })}
@@ -2768,7 +2841,7 @@ const TUT=[
 function petAfterTut(){if(S.pet&&S.pet.wait&&!S.pet.k){S.pet.wait=0;S.pet.asked=true;save();setTimeout(()=>{if(!sheetOpen){openPet();toast('¡Llegó una mascota buscando dueño!')}else setTimeout(petAfterTut0,4000)},2600)}}
 function petAfterTut0(){if(!sheetOpen&&!S.pet.k)openPet()}
 function tutEv(ev){if(S.tut>=TUT.length)return;if(TUT[S.tut].ev!==ev)return;S.tut++;snd('coin');if(S.tut>=TUT.length){setTimeout(petAfterTut,3500);S.coins+=50;S.tut=99;setTimeout(()=>{banner('¡Primeros pasos listos!','+50 monedas · el pueblo es tuyo','#3fbf6f');fireworks()},500);addNews(S.av.name+' terminó sus primeros pasos en el pueblo.')}save();refreshHUD();updTut()}
-function updTut(){const el=$('#tut');if(!el)return;if(S.tut>=TUT.length||!S.av.name||!S.onb){el.style.display='none';return}el.style.display='flex';$('#tutT').textContent=TUT[S.tut].t;$('#tutN').textContent='Paso '+(S.tut+1)+' de '+TUT.length;const h=$('#hint');if(h)h.style.opacity='0'}
+function updTut(){const el=$('#tut');if(!el)return;if(S.tut>=TUT.length||!S.av.name||!S.onb){el.style.display='none';return}el.style.display='flex';$('#tutT').textContent=TUT[S.tut].t;$('#tutN').textContent='Paso '+(S.tut+1)+' de '+TUT.length}
 function tutTarget(){
  if(S.tut>=TUT.length||!S.onb||sheetOpen)return null;const ev=TUT[S.tut].ev;
  if(ev==='station'||ev==='habit'){let best=null,bd=1e9;for(const id in bld){const b=bld[id];if(b.st.east&&!eastOpen())continue;if(!todayList(id).some(h=>!isDone(h.id)))continue;const d=Math.hypot(P.x-b.cx,P.y-b.by);if(d<bd){bd=d;best=b}}return best?{x:best.cx,y:best.top-34}:null}
@@ -3142,7 +3215,7 @@ let petPrev=null;
 function drawPetPreview(){if(!petPrev||!petPrev.isConnected){petPrev=null;return}const g=petPrev.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,300,240);g.setTransform(2,0,0,2,0,0);const hop=PE.hop>0?-Math.sin(PE.hop/.4*Math.PI)*8:0;drawPet(g,75,96+hop,S.pet.k,3,TT*10,false,TT,petLv(),3);if(PE.heart>0)emote(g,92,40,'♥')}
 
 function matBarHTML(){return`<button class="mat" data-act="openSt" data-id="sueno" title="Energía para explorar" style="--c:#ffc93c"><i>⚡</i><b>${S.en||0}</b></button>`+PIL.map(p=>`<button class="mat" data-act="pil" data-p="${p.id}" title="${p.n}: ${p.m}" style="--c:${p.col}"><i>${p.mi}</i><b>${S.res[p.id]||0}</b></button>`).join('')}
-function refreshHUD(){try{updNav()}catch(e){}{const mb=$('#matBar');if(mb)mb.innerHTML=matBarHTML()}
+function refreshHUD(){try{updNav()}catch(e){}try{updHint()}catch(e){}{const mb=$('#matBar');if(mb)mb.innerHTML=matBarHTML()}
  try{updTut()}catch(e){}
  try{checkEast()}catch(e){}
  try{checkAchToasts();$('#menuBtn').classList.toggle('dot',achReady().length>0)}catch(e){}
@@ -3162,6 +3235,14 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if
 $('#cityChip').addEventListener('click',()=>openAvatar(false));
 for(const id of['todayChip','cityChip','questChip'])$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.currentTarget.click()}});
 
+/* Restaurar (v33): solo respaldos con hábitos; muestra qué trae antes de cambiar nada y deja deshacer. */
+let pendingRestore=null;
+function validBackup(o){return!!(o&&typeof o==='object'&&!Array.isArray(o)&&o.st&&typeof o.st==='object'&&Object.values(o.st).some(x=>x&&Array.isArray(x.habits)))}
+function confirmRestore(o){pendingRestore=o;const A=sumOf(S),B=sumOf(o);
+ openSheet(()=>{sb.innerHTML=`<div class="sh"><div><h2>¿Restaurar este respaldo?</h2><p>Reemplaza tu partida en todos tus equipos</p></div><button class="x" data-act="close" aria-label="Cerrar">×</button></div>
+ <div class="picks"><div class="pick"><small>Ahora</small><b>${esc(A.name)}</b><span>${A.hb} hábitos · ${A.dn} cumplidos en ${A.days} días</span><span>Nivel ${A.lv} · ${A.coins} monedas</span></div><div class="pick"><small>Respaldo</small><b>${esc(B.name)}</b><span>${B.hb} hábitos · ${B.dn} cumplidos en ${B.days} días</span><span>Nivel ${B.lv} · ${B.coins} monedas</span></div></div>
+ <p class="sm">Tu partida de ahora queda guardada: puedes volver a ella desde Ajustes.</p><button class="btn pri w" data-act="restoreOk">Restaurar</button>`})}
+function doRestore(o,msg){try{localStorage.setItem(LSK+'-antes',JSON.stringify(S))}catch(_){}const gid=S.gid,ep=S.epoch||0;S=migrate(JSON.parse(JSON.stringify(o)));S.gid=gid;S.epoch=Math.max(ep,S.epoch||0)+1;S.bases=[];save();onStateReplaced();closeSheet();toast(msg)}
 function onStateReplaced(){applyStc();grantLots();applyLots();tickLots();computeVit();computeRev(true);buildMiniBase();ensureQuests();PE.x=0;for(const id in bld)bld[id].lvl=lvl(id);computeBlock();placeKeepers();ensurePlayerFree();while(npcs.filter(n=>n.kind==='v').length<popTarget())spawnVillager(false);refreshHUD();drawMiniAv();computeSky();if(!S.av.name&&!sheetOpen)openAvatar(true);else if(S.av.name&&curSheet&&curSheet.locked){curSheet.locked=false;closeSheet()}}
 document.addEventListener('visibilitychange',()=>{if(AC){try{document.hidden?AC.suspend():AC.resume()}catch(e){}}if(!document.hidden){computeSky();refreshHUD();tickLots();pullCloud()}else{clearTimeout(saveTimer);if(dirty())flushCloud()}});
 addEventListener('pagehide',()=>{if(dirty())flushCloud()});
@@ -3172,16 +3253,20 @@ applyStc();genWorld();initZones();genProps();makeBuildings();computeBlock();init
 $('#coinImg').src=coinURL._||(coinURL._=coinURL());
 addEventListener('resize',resize);resize();computeSky();refreshHUD();drawMiniAv();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawMiniAv();refreshHUD()});
-setTimeout(()=>{$('#hint').style.opacity='0'},9000);
+
 if(ensureQuests()&&S.av.name)save();refreshHUD();
-function bootPopups(){if(choosing)return;
+function bootPopups(){if(choosing)return;if(LOADWARN){const w=LOADWARN;LOADWARN='';setTimeout(()=>toast(w==='prev'?'Tu guardado de este equipo estaba dañado: cargué la copia anterior.':'Tu guardado de este equipo estaba dañado y lo guardé aparte. Si abres desde la app de Claude, tu cuenta lo recupera.'),1500)}
 if(!S.av.name) openAvatar(true);
 else if(S.gz!==todayKey()&&Object.keys(S.log).length){setTimeout(()=>{if(!sheetOpen)openGazette()},1400)}
 else if(reviewDue()&&!S.q.flags.rvTold){S.q.flags.rvTold=1;setTimeout(()=>toast('Tu revisión semanal está lista en el menú'),2500)}
 if(S.av.name&&!S.onb){setTimeout(()=>{if(!sheetOpen)openOnboard()},600)}
 else if(S.av.name&&!S.pet.k&&!S.pet.asked){S.pet.asked=true;save();setTimeout(()=>{if(!sheetOpen){openPet();toast('¡Llegó una mascota buscando dueño!')}},1800)}
 }
-requestAnimationFrame(function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);render()}catch(err){console.error(err)}requestAnimationFrame(loop)});
+requestAnimationFrame(function loop(now){requestAnimationFrame(loop);
+ if(P.moving||P.path||joy||keys.size)lastAct=now;
+ const idle=now-lastAct>CFG.idleSec*1000;if(idle&&now-last<1000/CFG.idleFps-4)return;
+ const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);render();FR++}catch(err){console.error(err)}
+ if(now-fpsT>=500){FPS=Math.round(FR*1000/(now-fpsT));FR=0;fpsT=now;const m=$('#fpsM');if(S.set.fps){m.style.display='block';m.textContent=FPS+' fps'+(idle?' · reposo':'')}else if(m.style.display!=='none')m.style.display='none';hintVis(now)}});
 function tryPlan(n){if(!planDue()||choosing)return;if(sheetOpen||document.querySelector('#title')){if(n<60)setTimeout(()=>tryPlan(n+1),2500);return}openPlan()}
 function tryNS(n){if(S.ns||!S.onb||!S.av.name||choosing)return;if(sheetOpen||document.querySelector('#title')){if(n<80)setTimeout(()=>tryNS(n+1),2000);return}newStartOffer()}
 function tryOffer(n){if(!S.ns)return;if(S.fqOffer||!S.onb||!S.av.name)return;if(sheetOpen||(typeof DLG!=='undefined'&&DLG)){if(n<60)setTimeout(()=>tryOffer(n+1),2500);return}openFqOffer()}
@@ -3189,7 +3274,7 @@ setTimeout(()=>tryOffer(0),1800);
 showTitle();
 window.__villaReady=1;
 Promise.race([initCloud(),new Promise(r=>setTimeout(r,7000))]).then(()=>{if(cloudState==='buscando')cloudState='local',titleSync();setTimeout(bootPopups,300);setTimeout(()=>tryNS(0),2500);setTimeout(()=>tryPlan(0),4000)});
-window.__villa={openTravel,goZone,swing,fogEdge,tapFog,founded,doNewStart,get LOTS(){return LOTS},get AW(){return AW},goBarrio,lotsByStation,renderBuild,renderCity,openCity,tapLot,doBuild,tickLots,readyCount,openSheet,collectAll,mergeStates,CARS,PIGEONS,cityMood,tutEv,get onbSel(){return onbSel},checkEast,isWeekend,get MUS(){return MUS},openAch,openGazette,openQuick,setSea(x){SEA=x;buildGround()},setRain(x){rainTarget=x;RAIN=x},get S(){return S},openReview,openJournal,openFishing,fishCast,get FG(){return FG},openAlbum,PE,ensureQuests,openQuests,openPet,P,bld,npcs,toggleHabit,openStation,goStation};
+window.__villa={get FPS(){return FPS},get hintG(){return hintG},nextGoal,openTravel,goZone,swing,fogEdge,tapFog,founded,doNewStart,get LOTS(){return LOTS},get AW(){return AW},goBarrio,lotsByStation,renderBuild,renderCity,openCity,tapLot,doBuild,tickLots,readyCount,openSheet,collectAll,mergeStates,CARS,PIGEONS,cityMood,tutEv,get onbSel(){return onbSel},checkEast,isWeekend,get MUS(){return MUS},openAch,openGazette,openQuick,setSea(x){SEA=x;buildGround()},setRain(x){rainTarget=x;RAIN=x},get S(){return S},openReview,openJournal,openFishing,fishCast,get FG(){return FG},openAlbum,PE,ensureQuests,openQuests,openPet,P,bld,npcs,toggleHabit,openStation,goStation};
 }
 </script>
 </body>

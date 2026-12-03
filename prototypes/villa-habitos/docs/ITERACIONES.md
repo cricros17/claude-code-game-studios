@@ -325,3 +325,17 @@ Mapa 96x72. Tiles: 0 pasto 1 vereda/pasaje 2 agua 3 plaza 4 bosque 5 asfalto 6 a
 - Tests: t.py (local noerr; 404 de favicon igual que la línea base), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, gfx pixel/suave iPhone+iPad noerr.
 - Publicado en el artifact (versión 1796317084-cc44, label v32).
 - Siguiente sugerido: título en estilo pixel (hoy es vector plano y no combina con el juego), después capítulos por era y contratos semanales.
+
+## v33 — 2026-12-03 — Etapa 2: orden y estabilidad
+- Bloque `CFG` al inicio del script con los valores ajustables (reposo, respaldos, graduación, bonos).
+- Partida dañada: si el guardado no se puede leer, se guarda aparte (`-danado-…`, se conservan 3), se carga la última copia buena (`-ok`) y se avisa. Antes partía de cero sin avisar.
+- Restaurar respaldo: rechaza textos que no son partida (`{}`), muestra lo que hay ahora frente al respaldo y pide confirmar. Se puede deshacer ("Volver a la partida de antes de restaurar"). Gana a la nube (sube el `epoch`).
+- iPhone + iPad: unión de 3 vías con el ancestro común (`S.bases`, historial de versiones de la nube). Monedas, materiales, XP, peces, mascota, lotes, misiones, cofre y decoración suman lo ganado en ambos equipos. Un hábito desmarcado en un equipo queda desmarcado. Si no hay ancestro, se usa la unión anterior.
+- Graduación (vez 66) se paga una sola vez (`S.grad`; las partidas viejas se calculan desde el registro). Deshacer resta lo mismo que dio (+8/+25) y la XP de la mascota. Se acabó el truco de marcar y desmarcar.
+- `migrate` limita `need`, `amt`, `drg`, `decor`, `hats` y `fish.caught`. Favicon vacío (sin 404).
+- Batería: 10 s sin tocar ni caminar → 30 fps; al tocar vuelve a 60.
+- Ajustes: "Mostrar fps" (`S.set.fps`, apagado por defecto).
+- Una sola acción siguiente: la pista de abajo muestra `nextGoal()` con su botón ("Cumple tu primer hábito de hoy · Ir a Mercado ›") y al tocarla lo hace. Se esconde al caminar, con menú abierto o en el tutorial; ya no se apaga a los 9 s.
+- Arreglo: "Ir a …" no hacía nada si la estación no tenía camino (en la niebla). Ahora abre la estación directo, también desde "Siguiente paso" en Objetivos.
+- Tests nuevos: `tsave.py` (6 fallas en v32 → 0), `tmerge.py` (4 fallas en v32 → 0, 3 de 3 corridas), `tidle.py` (no corre en v32: no hay contador; ahora reposo 30 fps, al tocar 60, la pista se toca).
+- Tests: t.py fresh noerr y local noerr (sin 404), tsync `errs [] []`, qa 0 errores 60,5 fps, t11 noerr, ttext OK, tmerge OK, tsave OK, tidle OK, gfx pixel/suave iPhone+iPad noerr. Evidencia: `production/qa/evidence/villa-v33-pista-{iphone,ipad}.png`.
